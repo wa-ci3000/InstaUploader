@@ -119,6 +119,7 @@ export default function App() {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [publishedUrl, setPublishedUrl] = useState('');
+  const autoConnectStarted = useRef(false);
 
   useEffect(() => {
     (async () => {
@@ -149,8 +150,22 @@ export default function App() {
   }, [apiBaseUrl, deviceToken]);
 
   useEffect(() => {
-    refreshInstagramStatus();
-  }, [refreshInstagramStatus]);
+    if (!apiBaseUrl || !deviceToken || loadingConfig || autoConnectStarted.current) return;
+    autoConnectStarted.current = true;
+    (async () => {
+      try {
+        const status = await apiRequest<InstagramStatus>(apiBaseUrl, deviceToken, '/api/instagram/status');
+        setInstagramStatus(status);
+        if (!status.connected) {
+          setNotice('Bitte verbinde einmalig dein Instagram-Creator- oder Business-Konto bei Meta …');
+          const result = await apiRequest<{ authorizationUrl: string }>(apiBaseUrl, deviceToken, '/api/instagram/connect', { method: 'POST' });
+          await Linking.openURL(result.authorizationUrl);
+        }
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Instagram-Status konnte nicht geladen werden.');
+      }
+    })();
+  }, [apiBaseUrl, deviceToken, loadingConfig]);
 
   useEffect(() => {
     const appStateSub = AppState.addEventListener('change', (state) => {
@@ -262,6 +277,10 @@ export default function App() {
 
   const createDraft = async () => {
     if (!photoUri || !audioUri || !apiBaseUrl || !deviceToken) return;
+    if (!instagramStatus.connected) {
+      setError('Bitte verbinde zuerst dein Instagram-Creator- oder Business-Konto.');
+      return;
+    }
     setWorking(true);
     setError('');
     setNotice('Foto wird hochgeladen und Sprachnachricht wird zusammengefasst …');
@@ -295,7 +314,14 @@ export default function App() {
       setTranscript(generated.transcript);
       setCaption(generated.caption);
       setPublishedUrl('');
-      setNotice('Dein Instagram-Entwurf ist fertig. Prüfe den Text vor dem Veröffentlichen.');
+      setNotice('Caption erstellt. Dein Foto wird jetzt automatisch auf Instagram veröffentlicht …');
+      const published = await apiRequest<{ id: string; permalink?: string }>(apiBaseUrl, deviceToken, '/api/instagram/publish', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mediaUrl: uploadedMediaUrl, caption: generated.caption.trim() }),
+      });
+      setPublishedUrl(published.permalink || '');
+      setNotice('Beitrag erfolgreich und automatisch auf Instagram veröffentlicht.');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Der Entwurf konnte nicht erstellt werden.');
       setNotice('');
