@@ -6,7 +6,6 @@
     "orientation": "portrait",
     "scheme": "instauploader",
     "userInterfaceStyle": "dark",
-    "newArchEnabled": true,
     "ios": {
       "bundleIdentifier": "de.instauploader.app",
       "supportsTablet": true,
