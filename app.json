@@ -1,0 +1,50 @@
+{
+  "expo": {
+    "name": "InstaUploader",
+    "slug": "instauploader",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "instauploader",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "ios": {
+      "bundleIdentifier": "de.instauploader.app",
+      "supportsTablet": true,
+      "useCocoaPods": false,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "de.instauploader.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#101216"
+      }
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "InstaUploader benötigt die Kamera, um Fotos für deine Instagram-Beiträge aufzunehmen.",
+          "microphonePermission": "InstaUploader benötigt das Mikrofon, um deine Beitragsnotizen aufzunehmen.",
+          "barcodeScannerEnabled": false
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "InstaUploader benötigt das Mikrofon für deine Sprachnachricht.",
+          "recordAudioAndroid": true,
+          "enableBackgroundRecording": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": true
+        }
+      ]
+    ]
+  }
+}

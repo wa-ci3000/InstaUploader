@@ -1,0 +1,156 @@
+name: Build and release InstaUploader
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: instauploader-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android:
+    name: Android APK and AAB
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.1
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install JavaScript dependencies
+        run: |
+          npm install --no-audit --no-fund
+          npx expo install --fix
+          npm install --no-audit --no-fund
+
+      - name: Validate Expo project
+        run: |
+          npx expo-doctor
+          npm run typecheck
+
+      - name: Generate Android project
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build APK and AAB
+        working-directory: android
+        run: ./gradlew --no-daemon clean :app:assembleRelease :app:bundleRelease
+
+      - name: Collect Android release files
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk dist/InstaUploader.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab dist/InstaUploader.aab
+          test -s dist/InstaUploader.apk
+          test -s dist/InstaUploader.aab
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: dist/InstaUploader.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-aab
+          path: dist/InstaUploader.aab
+          if-no-files-found: error
+          retention-days: 30
+
+  ios-project:
+    name: Generate native Xcode project
+    runs-on: macos-26
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.1
+
+      - name: Install JavaScript dependencies
+        run: |
+          npm install --no-audit --no-fund
+          npx expo install --fix
+          npm install --no-audit --no-fund
+
+      - name: Validate Expo project
+        run: |
+          npx expo-doctor
+          npm run typecheck
+
+      - name: Generate iOS project
+        run: npx expo prebuild --platform ios --no-install
+
+      - name: Package Xcode project
+        run: |
+          test -d ios/InstaUploader.xcodeproj
+          mkdir -p dist
+          ditto -c -k --sequesterRsrc --keepParent ios dist/InstaUploader-Xcode-Project.zip
+          test -s dist/InstaUploader-Xcode-Project.zip
+
+      - name: Upload Xcode project
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-xcode-project
+          path: dist/InstaUploader-Xcode-Project.zip
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Publish GitHub release
+    needs:
+      - android
+      - ios-project
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download APK
+        uses: actions/download-artifact@v4
+        with:
+          name: android-apk
+          path: release-assets
+
+      - name: Download AAB
+        uses: actions/download-artifact@v4
+        with:
+          name: android-aab
+          path: release-assets
+
+      - name: Download Xcode project
+        uses: actions/download-artifact@v4
+        with:
+          name: ios-xcode-project
+          path: release-assets
+
+      - name: Create release with all three outputs
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.${{ github.run_number }}
+          name: InstaUploader v0.1.${{ github.run_number }}
+          prerelease: true
+          generate_release_notes: true
+          files: |
+            release-assets/InstaUploader.apk
+            release-assets/InstaUploader.aab
+            release-assets/InstaUploader-Xcode-Project.zip
