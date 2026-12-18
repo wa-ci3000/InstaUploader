@@ -10,7 +10,6 @@
     "ios": {
       "bundleIdentifier": "de.instauploader.app",
       "supportsTablet": true,
-      "useCocoaPods": false,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
