@@ -7,10 +7,10 @@ Eine mobile App für Instagram-Posts aus einem Foto und einer gesprochenen Notiz
 - Fotoaufnahme direkt in der App.
 - Sprachaufnahme direkt in der App.
 - Transkription und Zusammenfassung über das eigene Backend (OpenAI API).
-- Caption vor Veröffentlichung bearbeiten.
+- Caption wird nach der Sprachnotiz automatisch erzeugt und zusammen mit dem Foto veröffentlicht; der Text bleibt anschließend in der App sichtbar und bearbeitbar.
 - Einmalige Geräte-Kopplung mit deinem Backend.
 - Einmalige Instagram-Verknüpfung per Meta-/Instagram-OAuth; keine Instagram-Passwörter in der App.
-- Direkte Veröffentlichung von Bild und Caption auf einem Instagram-Business- oder Creator-Konto.
+- Automatisches Publishing von Bild und Caption direkt nach der Caption-Erstellung auf einem Instagram-Business- oder Creator-Konto.
 - Access Tokens verschlüsselt auf dem Server; Gerätezugriff über einen widerrufbaren API-Token.
 - GitHub Actions erzeugt bei jedem Push auf main ein GitHub Release mit APK, AAB und einem ZIP des nativen Xcode-Projekts.
 
@@ -57,7 +57,7 @@ Beim ersten Start:
 3. Das Gerät wird gekoppelt. Der daraus erzeugte Geräte-Token wird im iOS Keychain beziehungsweise Android Keystore gespeichert.
 4. „Instagram verbinden“ antippen und die Meta-Freigabe einmalig bestätigen.
 
-Danach ist der Ablauf: Foto aufnehmen → Sprachnachricht aufnehmen → Caption erzeugen → Text prüfen/bearbeiten → auf Instagram veröffentlichen.
+Danach ist der Ablauf: Foto aufnehmen → Sprachnachricht aufnehmen → Caption automatisch erzeugen → Foto und Caption automatisch auf Instagram veröffentlichen. Beim ersten Verbinden öffnet die App den Meta-/Instagram-Login; nach erfolgreicher Verknüpfung wird beim nächsten Start direkt die Kamera-/Aufnahmeoberfläche angezeigt.
 
 ## 3. Builds und Releases
 
